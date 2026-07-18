@@ -1,0 +1,15 @@
+[project]
+name = "job-tracker-mcp-server"
+version = "0.1.0"
+description = "A Model Context Protocol server for tracking job applications and follow-ups via SQLite"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastmcp==2.14.4",
+    "cryptography<49",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+]
