@@ -136,3 +136,71 @@ def test_pipeline_summary_groups_by_status(app):
     summary = {row["status"]: row["count"] for row in app.pipeline_summary.fn()}
     assert summary["applied"] == 2
     assert summary["offer"] == 2
+
+
+def test_update_status_rejects_backward_move(app):
+    added = app.add_application.fn("Example Inc", "ML Engineer", "2026-07-01")
+    app.update_status.fn(added["id"], "phone_screen")
+    with pytest.raises(ValueError, match="invalid transition"):
+        app.update_status.fn(added["id"], "applied")
+
+
+def test_update_status_rejects_same_status(app):
+    added = app.add_application.fn("Example Inc", "ML Engineer", "2026-07-01")
+    with pytest.raises(ValueError, match="invalid transition"):
+        app.update_status.fn(added["id"], "applied")
+
+
+def test_update_status_allows_forward_skip(app):
+    added = app.add_application.fn("Example Inc", "ML Engineer", "2026-07-01")
+    result = app.update_status.fn(added["id"], "onsite")
+    assert result["new_status"] == "onsite"
+
+
+def test_update_status_allows_rejection_any_stage(app):
+    added = app.add_application.fn("Example Inc", "ML Engineer", "2026-07-01")
+    app.update_status.fn(added["id"], "technical_interview")
+    result = app.update_status.fn(added["id"], "rejected")
+    assert result["new_status"] == "rejected"
+
+
+def test_update_status_terminal_states_are_final(app):
+    for terminal in ("offer", "rejected", "withdrawn"):
+        added = app.add_application.fn("Example Inc", "ML Engineer", "2026-07-01")
+        app.update_status.fn(added["id"], terminal)
+        with pytest.raises(ValueError, match="terminal status"):
+            app.update_status.fn(added["id"], "phone_screen")
+
+
+def test_init_db_enables_foreign_keys(app, monkeypatch):
+    import sqlite3
+
+    real_connect = sqlite3.connect
+    observed: list[int] = []
+
+    class ProbeConn:
+        def __init__(self, conn):
+            self._conn = conn
+
+        def execute(self, sql, *args):
+            cur = self._conn.execute(sql, *args)
+            if sql.strip() == "PRAGMA foreign_keys = ON":
+                observed.append(self._conn.execute("PRAGMA foreign_keys").fetchone()[0])
+            return cur
+
+        def __enter__(self):
+            self._conn.__enter__()
+            return self
+
+        def __exit__(self, *exc):
+            return self._conn.__exit__(*exc)
+
+        def close(self):
+            self._conn.close()
+
+    def wrapped_connect(*args, **kwargs):
+        return ProbeConn(real_connect(*args, **kwargs))
+
+    monkeypatch.setattr(sqlite3, "connect", wrapped_connect)
+    app.init_db()
+    assert observed == [1]  # pragma actually took effect on init_db's connection
