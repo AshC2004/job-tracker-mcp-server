@@ -5,7 +5,7 @@ A Model Context Protocol (MCP) server for tracking job applications and follow-u
 ## Features
 
 - Log job applications with company, role, applied date, status, job URL, and notes
-- Move applications through a fixed set of pipeline stages, with validation on transitions
+- Move applications through a fixed set of pipeline stages — moves must go forward (stage-skipping allowed, e.g. applied → onsite); `offer`, `rejected`, and `withdrawn` are terminal and cannot be changed
 - List applications, optionally filtered by status, most recent first
 - Schedule follow-up reminders tied to a specific application
 - Query pending follow-ups due on or before a given date, so you can ask "what follow-ups do I have this week"
@@ -25,7 +25,7 @@ A Model Context Protocol (MCP) server for tracking job applications and follow-u
 | `mark_followup_done(followup_id)` | Mark a follow-up as completed |
 | `pipeline_summary()` | Count applications grouped by pipeline status |
 
-All dates use `YYYY-MM-DD` format and are validated on input. Valid pipeline stages are: `applied`, `phone_screen`, `technical_interview`, `onsite`, `offer`, `rejected`, `withdrawn`. Passing any other value to `status` or `new_status` raises a clear error.
+All dates use `YYYY-MM-DD` format and are validated on input. Valid pipeline stages are: `applied`, `phone_screen`, `technical_interview`, `onsite`, `offer`, `rejected`, `withdrawn`. Passing any other value to `status` or `new_status` raises a clear error. Backward moves and changes from a terminal status are rejected.
 
 ## Resources
 
