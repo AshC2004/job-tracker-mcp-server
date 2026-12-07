@@ -25,7 +25,7 @@ A Model Context Protocol (MCP) server for tracking job applications and follow-u
 | `mark_followup_done(followup_id)` | Mark a follow-up as completed |
 | `pipeline_summary()` | Count applications grouped by pipeline status |
 
-All dates use `YYYY-MM-DD` format and are validated on input. Valid pipeline stages are: `applied`, `phone_screen`, `technical_interview`, `onsite`, `offer`, `rejected`, `withdrawn`. Passing any other value to `status` or `new_status` raises a clear error. Backward moves and changes from a terminal status are rejected.
+All dates use `YYYY-MM-DD` format and are validated on input. Valid pipeline stages are: `applied`, `phone_screen`, `technical_interview`, `onsite`, `offer`, `rejected`, `withdrawn`. Transitions are validated against `ALLOWED_TRANSITIONS` (`applied` → `phone_screen` → `technical_interview` → `onsite` → `offer`, with forward stage-skipping and transitions to `rejected`/`withdrawn` allowed from any active stage; `offer`, `rejected`, and `withdrawn` are terminal).
 
 ## Resources
 
